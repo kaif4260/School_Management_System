@@ -22,4 +22,10 @@ public interface ClassRepository
             String name,
             Pageable pageable
     );
+
+    Page<SchoolClass> findByNameContainingIgnoreCaseAndStatus(
+            String name,
+            ClassStatus status,
+            Pageable pageable
+    );
 }

@@ -7,6 +7,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.school.schoolmanagementsystem.security.User;
 
 import java.util.List;
 
@@ -37,14 +40,28 @@ public class StudentController {
         );
     }
 
+    // GET MY PROFILE
+
+    @GetMapping("/me")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ResponseEntity<StudentResponseDTO> getMyProfile(
+            Authentication authentication) {
+
+        User user = (User) authentication.getPrincipal();
+
+        return ResponseEntity.ok(
+                studentService.getMyProfile(user.getEmail())
+        );
+    }
+
     @GetMapping("/search")
     public ResponseEntity<PageResponse<StudentResponseDTO>> searchStudents(
-            @RequestParam String name,
+            @RequestParam(defaultValue = "") String keyword,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         return ResponseEntity.ok(
-                studentService.searchStudents(name, page, size)
+                studentService.searchStudents(keyword, page, size)
         );
     }
 

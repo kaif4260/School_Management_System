@@ -104,6 +104,23 @@ public class StudentEnrollmentService {
         return convertToResponse(saved);
     }
 
+    // GET ENROLLMENTS FOR THE LOGGED-IN STUDENT
+    public List<EnrollmentResponseDTO> getStudentEnrollmentsByEmail(
+            String email) {
+
+        Student student = studentRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Student profile not found for logged-in user"
+                        ));
+
+        return enrollmentRepository
+                .findByStudentId(student.getId())
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
     // GET ALL
     public List<EnrollmentResponseDTO>
     getAllEnrollments() {

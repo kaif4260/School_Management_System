@@ -22,8 +22,31 @@ public interface SectionRepository
 
     List<Section> findBySchoolClassId(Long classId);
 
+    // SEARCH
     Page<Section> findByNameContainingIgnoreCase(
             String name,
+            Pageable pageable
+    );
+
+    // SEARCH + CLASS FILTER
+    Page<Section> findByNameContainingIgnoreCaseAndSchoolClassId(
+            String name,
+            Long classId,
+            Pageable pageable
+    );
+
+    // SEARCH + STATUS FILTER
+    Page<Section> findByNameContainingIgnoreCaseAndStatus(
+            String name,
+            SectionStatus status,
+            Pageable pageable
+    );
+
+    // SEARCH + CLASS + STATUS FILTER
+    Page<Section> findByNameContainingIgnoreCaseAndSchoolClassIdAndStatus(
+            String name,
+            Long classId,
+            SectionStatus status,
             Pageable pageable
     );
 

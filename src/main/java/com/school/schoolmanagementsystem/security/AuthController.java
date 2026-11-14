@@ -7,6 +7,11 @@ import com.school.schoolmanagementsystem.security.dto.UserProfileResponseDTO;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 
+import com.school.schoolmanagementsystem.security.dto.ChangePasswordRequestDTO;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -32,6 +37,21 @@ public class AuthController {
                 user.getEmail(),
                 user.getRole()
         );
+    }
+
+
+    // CHANGE MY PASSWORD
+    @PutMapping("/change-password")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> changePassword(
+            @Valid @RequestBody ChangePasswordRequestDTO request,
+            Authentication authentication) {
+
+        User user = (User) authentication.getPrincipal();
+
+        authService.changePassword(user.getEmail(), request);
+
+        return ResponseEntity.noContent().build();
     }
 
 

@@ -14,10 +14,6 @@ public class SubjectResultDTO {
     private String result;
 
 
-    public SubjectResultDTO() {
-    }
-
-
     public SubjectResultDTO(
             Long subjectId,
             String subjectName,

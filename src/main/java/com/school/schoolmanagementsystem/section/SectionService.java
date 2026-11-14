@@ -189,8 +189,11 @@ public class SectionService {
     }
 
     // SEARCH + PAGINATION
+    // SEARCH + PAGINATION + FILTERS
     public PageResponse<SectionResponseDTO> searchSections(
             String name,
+            Long classId,
+            SectionStatus status,
             int page,
             int size) {
 
@@ -200,12 +203,58 @@ public class SectionService {
                 Sort.by("name").ascending()
         );
 
-        Page<Section> sectionPage =
-                sectionRepository
-                        .findByNameContainingIgnoreCase(
-                                name,
-                                pageable
-                        );
+        Page<Section> sectionPage;
+
+        // CLASS + STATUS
+        if (classId != null && status != null) {
+
+            sectionPage =
+                    sectionRepository
+                            .findByNameContainingIgnoreCaseAndSchoolClassIdAndStatus(
+                                    name,
+                                    classId,
+                                    status,
+                                    pageable
+                            );
+
+        }
+
+        // CLASS ONLY
+        else if (classId != null) {
+
+            sectionPage =
+                    sectionRepository
+                            .findByNameContainingIgnoreCaseAndSchoolClassId(
+                                    name,
+                                    classId,
+                                    pageable
+                            );
+
+        }
+
+        // STATUS ONLY
+        else if (status != null) {
+
+            sectionPage =
+                    sectionRepository
+                            .findByNameContainingIgnoreCaseAndStatus(
+                                    name,
+                                    status,
+                                    pageable
+                            );
+
+        }
+
+        // NO FILTER
+        else {
+
+            sectionPage =
+                    sectionRepository
+                            .findByNameContainingIgnoreCase(
+                                    name,
+                                    pageable
+                            );
+        }
 
         List<SectionResponseDTO> sections =
                 sectionPage.getContent()

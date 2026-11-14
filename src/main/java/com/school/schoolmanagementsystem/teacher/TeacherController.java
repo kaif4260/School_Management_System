@@ -50,16 +50,19 @@ public class TeacherController {
     }
 
     // SEARCH
+    // SEARCH + PAGINATION + STATUS FILTER
     @GetMapping("/search")
     public ResponseEntity<PageResponse<TeacherResponseDTO>>
     searchTeachers(
-            @RequestParam String name,
+            @RequestParam(defaultValue = "") String keyword,
+            @RequestParam(required = false) TeacherStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         return ResponseEntity.ok(
                 teacherService.searchTeachers(
-                        name,
+                        keyword,
+                        status,
                         page,
                         size
                 )

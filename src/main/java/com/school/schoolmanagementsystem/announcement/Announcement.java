@@ -39,6 +39,9 @@ public class Announcement {
 
     private LocalDateTime publishedAt;
 
+    @Column(length = 500)
+    private String attachmentUrl;
+
 
     public Announcement() {
     }
@@ -110,5 +113,13 @@ public class Announcement {
             LocalDateTime publishedAt) {
 
         this.publishedAt = publishedAt;
+    }
+
+    public String getAttachmentUrl() {
+        return attachmentUrl;
+    }
+
+    public void setAttachmentUrl(String attachmentUrl) {
+        this.attachmentUrl = attachmentUrl;
     }
 }

@@ -14,90 +14,109 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class ExaminationSubjectService {
 
-    private final ExaminationSubjectRepository
-            examinationSubjectRepository;
-
-    private final ExaminationRepository
-            examinationRepository;
-
-    private final SubjectRepository
-            subjectRepository;
-
-    private final ClassRepository
-            classRepository;
+    private final ExaminationSubjectRepository examinationSubjectRepository;
+    private final ExaminationRepository examinationRepository;
+    private final SubjectRepository subjectRepository;
+    private final ClassRepository classRepository;
 
     public ExaminationSubjectService(
-            ExaminationSubjectRepository
-                    examinationSubjectRepository,
+            ExaminationSubjectRepository examinationSubjectRepository,
             ExaminationRepository examinationRepository,
             SubjectRepository subjectRepository,
             ClassRepository classRepository) {
 
-        this.examinationSubjectRepository =
-                examinationSubjectRepository;
+        this.examinationSubjectRepository = examinationSubjectRepository;
+        this.examinationRepository = examinationRepository;
+        this.subjectRepository = subjectRepository;
+        this.classRepository = classRepository;
+    }
 
-        this.examinationRepository =
-                examinationRepository;
+    // Validate the configured maximum marks for each exam type.
+    private void validateMaximumMarks(
+            Examination examination,
+            Integer maxMarks,
+            Integer passMarks) {
 
-        this.subjectRepository =
-                subjectRepository;
+        if (maxMarks == null || maxMarks < 1) {
+            throw new IllegalArgumentException(
+                    "Maximum marks must be greater than 0"
+            );
+        }
 
-        this.classRepository =
-                classRepository;
+        if (passMarks == null || passMarks < 0) {
+            throw new IllegalArgumentException(
+                    "Pass marks cannot be negative"
+            );
+        }
+
+        if (passMarks > maxMarks) {
+            throw new IllegalArgumentException(
+                    "Pass marks cannot be greater than maximum marks"
+            );
+        }
+
+        String examinationName = examination.getName()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
+        if (examinationName.contains("mid")
+                && maxMarks != 20) {
+
+            throw new IllegalArgumentException(
+                    "Mid Term maximum marks must be 20"
+            );
+        }
+
+        if (examinationName.contains("annual")
+                && maxMarks != 80) {
+
+            throw new IllegalArgumentException(
+                    "Annual Exam maximum marks must be 80"
+            );
+        }
     }
 
     // CREATE
     public ExaminationSubjectResponseDTO create(
             ExaminationSubjectRequestDTO request) {
 
-        if (request.getPassMarks()
-                > request.getMaxMarks()) {
+        Examination examination = examinationRepository
+                .findById(request.getExaminationId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Examination not found with id: "
+                                + request.getExaminationId()
+                ));
 
-            throw new IllegalArgumentException(
-                    "Pass marks cannot be greater than maximum marks"
-            );
-        }
+        validateMaximumMarks(
+                examination,
+                request.getMaxMarks(),
+                request.getPassMarks()
+        );
 
-        Examination examination =
-                examinationRepository.findById(
-                        request.getExaminationId()
-                ).orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Examination not found with id: "
-                                        + request.getExaminationId()
-                        )
-                );
+        Subject subject = subjectRepository
+                .findById(request.getSubjectId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Subject not found with id: "
+                                + request.getSubjectId()
+                ));
 
-        Subject subject =
-                subjectRepository.findById(
-                        request.getSubjectId()
-                ).orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Subject not found with id: "
-                                        + request.getSubjectId()
-                        )
-                );
-
-        SchoolClass schoolClass =
-                classRepository.findById(
-                        request.getClassId()
-                ).orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Class not found with id: "
-                                        + request.getClassId()
-                        )
-                );
+        SchoolClass schoolClass = classRepository
+                .findById(request.getClassId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Class not found with id: "
+                                + request.getClassId()
+                ));
 
         if (examinationSubjectRepository
                 .existsByExaminationIdAndSubjectIdAndSchoolClassId(
                         request.getExaminationId(),
                         request.getSubjectId(),
-                        request.getClassId()
-                )) {
+                        request.getClassId())) {
 
             throw new DuplicateResourceException(
                     "This subject is already added to this "
@@ -105,16 +124,11 @@ public class ExaminationSubjectService {
             );
         }
 
-        // Exam date must be inside examination period
-        LocalDate examDate =
-                request.getExamDate();
+        LocalDate examDate = request.getExamDate();
 
-        if (examDate.isBefore(
-                examination.getStartDate()
-        ) ||
-                examDate.isAfter(
-                        examination.getEndDate()
-                )) {
+        if (examDate == null
+                || examDate.isBefore(examination.getStartDate())
+                || examDate.isAfter(examination.getEndDate())) {
 
             throw new IllegalArgumentException(
                     "Exam date must be between "
@@ -127,79 +141,45 @@ public class ExaminationSubjectService {
         ExaminationSubject examinationSubject =
                 new ExaminationSubject();
 
-        examinationSubject.setExamination(
-                examination
-        );
-
-        examinationSubject.setSubject(
-                subject
-        );
-
-        examinationSubject.setSchoolClass(
-                schoolClass
-        );
-
-        examinationSubject.setMaxMarks(
-                request.getMaxMarks()
-        );
-
-        examinationSubject.setPassMarks(
-                request.getPassMarks()
-        );
-
-        examinationSubject.setExamDate(
-                request.getExamDate()
-        );
+        examinationSubject.setExamination(examination);
+        examinationSubject.setSubject(subject);
+        examinationSubject.setSchoolClass(schoolClass);
+        examinationSubject.setMaxMarks(request.getMaxMarks());
+        examinationSubject.setPassMarks(request.getPassMarks());
+        examinationSubject.setExamDate(examDate);
 
         ExaminationSubject saved =
-                examinationSubjectRepository.save(
-                        examinationSubject
-                );
+                examinationSubjectRepository.save(examinationSubject);
 
         return convertToResponse(saved);
     }
 
     // GET ALL
-    public List<ExaminationSubjectResponseDTO>
-    getAll() {
-
-        return examinationSubjectRepository
-                .findAll()
+    public List<ExaminationSubjectResponseDTO> getAll() {
+        return examinationSubjectRepository.findAll()
                 .stream()
                 .map(this::convertToResponse)
                 .toList();
     }
 
     // GET BY ID
-    public ExaminationSubjectResponseDTO
-    getById(Long id) {
-
+    public ExaminationSubjectResponseDTO getById(Long id) {
         ExaminationSubject examinationSubject =
-                examinationSubjectRepository
-                        .findById(id)
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Examination subject not found "
-                                                + "with id: "
-                                                + id
-                                )
-                        );
+                examinationSubjectRepository.findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Examination subject not found with id: " + id
+                        ));
 
-        return convertToResponse(
-                examinationSubject
-        );
+        return convertToResponse(examinationSubject);
     }
 
     // GET SUBJECTS FOR EXAM
-    public List<ExaminationSubjectResponseDTO>
-    getByExamination(Long examinationId) {
+    public List<ExaminationSubjectResponseDTO> getByExamination(
+            Long examinationId) {
 
-        if (!examinationRepository
-                .existsById(examinationId)) {
-
+        if (!examinationRepository.existsById(examinationId)) {
             throw new ResourceNotFoundException(
-                    "Examination not found with id: "
-                            + examinationId
+                    "Examination not found with id: " + examinationId
             );
         }
 
@@ -211,66 +191,51 @@ public class ExaminationSubjectService {
     }
 
     // GET EXAMS FOR SUBJECT
-    public List<ExaminationSubjectResponseDTO>
-    getBySubject(Long subjectId) {
+    public List<ExaminationSubjectResponseDTO> getBySubject(
+            Long subjectId) {
 
-        if (!subjectRepository
-                .existsById(subjectId)) {
-
+        if (!subjectRepository.existsById(subjectId)) {
             throw new ResourceNotFoundException(
-                    "Subject not found with id: "
-                            + subjectId
+                    "Subject not found with id: " + subjectId
             );
         }
 
-        return examinationSubjectRepository
-                .findBySubjectId(subjectId)
+        return examinationSubjectRepository.findBySubjectId(subjectId)
                 .stream()
                 .map(this::convertToResponse)
                 .toList();
     }
 
     // GET EXAM SUBJECTS FOR CLASS
-    public List<ExaminationSubjectResponseDTO>
-    getByClass(Long classId) {
+    public List<ExaminationSubjectResponseDTO> getByClass(
+            Long classId) {
 
-        if (!classRepository
-                .existsById(classId)) {
-
+        if (!classRepository.existsById(classId)) {
             throw new ResourceNotFoundException(
-                    "Class not found with id: "
-                            + classId
+                    "Class not found with id: " + classId
             );
         }
 
-        return examinationSubjectRepository
-                .findBySchoolClassId(classId)
+        return examinationSubjectRepository.findBySchoolClassId(classId)
                 .stream()
                 .map(this::convertToResponse)
                 .toList();
     }
 
     // GET SUBJECTS FOR EXAM + CLASS
-    public List<ExaminationSubjectResponseDTO>
-    getByExaminationAndClass(
+    public List<ExaminationSubjectResponseDTO> getByExaminationAndClass(
             Long examinationId,
             Long classId) {
 
-        if (!examinationRepository
-                .existsById(examinationId)) {
-
+        if (!examinationRepository.existsById(examinationId)) {
             throw new ResourceNotFoundException(
-                    "Examination not found with id: "
-                            + examinationId
+                    "Examination not found with id: " + examinationId
             );
         }
 
-        if (!classRepository
-                .existsById(classId)) {
-
+        if (!classRepository.existsById(classId)) {
             throw new ResourceNotFoundException(
-                    "Class not found with id: "
-                            + classId
+                    "Class not found with id: " + classId
             );
         }
 
@@ -286,69 +251,30 @@ public class ExaminationSubjectService {
 
     // DELETE
     public void delete(Long id) {
-
         ExaminationSubject examinationSubject =
-                examinationSubjectRepository
-                        .findById(id)
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Examination subject not found "
-                                                + "with id: "
-                                                + id
-                                )
-                        );
+                examinationSubjectRepository.findById(id)
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Examination subject not found with id: " + id
+                        ));
 
-        examinationSubjectRepository.delete(
-                examinationSubject
-        );
+        examinationSubjectRepository.delete(examinationSubject);
     }
 
-    // ENTITY → DTO
+    // ENTITY -> DTO
     private ExaminationSubjectResponseDTO convertToResponse(
             ExaminationSubject examinationSubject) {
 
         return new ExaminationSubjectResponseDTO(
-
-                // Examination
-                examinationSubject
-                        .getId(),
-
-                examinationSubject
-                        .getExamination()
-                        .getId(),
-
-                examinationSubject
-                        .getExamination()
-                        .getName(),
-
-                // Subject
-                examinationSubject
-                        .getSubject()
-                        .getId(),
-
-                examinationSubject
-                        .getSubject()
-                        .getName(),
-
-                // Class
-                examinationSubject
-                        .getSchoolClass()
-                        .getId(),
-
-                examinationSubject
-                        .getSchoolClass()
-                        .getName(),
-
-                // Marks
-                examinationSubject
-                        .getMaxMarks(),
-
-                examinationSubject
-                        .getPassMarks(),
-
-                // Exam date
-                examinationSubject
-                        .getExamDate()
+                examinationSubject.getId(),
+                examinationSubject.getExamination().getId(),
+                examinationSubject.getExamination().getName(),
+                examinationSubject.getSubject().getId(),
+                examinationSubject.getSubject().getName(),
+                examinationSubject.getSchoolClass().getId(),
+                examinationSubject.getSchoolClass().getName(),
+                examinationSubject.getMaxMarks(),
+                examinationSubject.getPassMarks(),
+                examinationSubject.getExamDate()
         );
     }
 }

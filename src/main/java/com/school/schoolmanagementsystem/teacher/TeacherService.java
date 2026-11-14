@@ -11,15 +11,25 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import com.school.schoolmanagementsystem.security.Role;
+import com.school.schoolmanagementsystem.security.User;
+import com.school.schoolmanagementsystem.security.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 import java.util.List;
 
 @Service
 public class TeacherService {
 
     private final TeacherRepository teacherRepository;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public TeacherService(TeacherRepository teacherRepository) {
+    public TeacherService(TeacherRepository teacherRepository,UserRepository userRepository,
+                          PasswordEncoder passwordEncoder) {
         this.teacherRepository = teacherRepository;
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // CREATE
@@ -44,6 +54,17 @@ public class TeacherService {
 
         Teacher savedTeacher =
                 teacherRepository.save(teacher);
+
+        User user = new User();
+
+        user.setEmail(savedTeacher.getEmail());
+        user.setPassword(
+                passwordEncoder.encode(request.getPassword())
+        );
+        user.setRole(Role.TEACHER);
+        user.setEnabled(true);
+
+        userRepository.save(user);
 
         return convertToResponse(savedTeacher);
     }
@@ -82,6 +103,9 @@ public class TeacherService {
 
         validateDuplicates(request, id);
 
+        // Keep the old email before changing it
+        String oldEmail = teacher.getEmail();
+
         teacher.setEmployeeId(request.getEmployeeId());
         teacher.setFirstName(request.getFirstName());
         teacher.setLastName(request.getLastName());
@@ -93,6 +117,28 @@ public class TeacherService {
 
         Teacher updatedTeacher =
                 teacherRepository.save(teacher);
+
+        // Find the teacher's login account
+        User user = userRepository.findByEmail(oldEmail)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "User account not found for teacher: "
+                                        + oldEmail
+                        ));
+
+        // Keep login email synchronized
+        user.setEmail(updatedTeacher.getEmail());
+
+        // Update password if a new password was supplied
+        if (request.getPassword() != null
+                && !request.getPassword().isBlank()) {
+
+            user.setPassword(
+                    passwordEncoder.encode(request.getPassword())
+            );
+        }
+
+        userRepository.save(user);
 
         return convertToResponse(updatedTeacher);
     }
@@ -129,8 +175,10 @@ public class TeacherService {
     }
 
     // SEARCH + PAGINATION
+    // SEARCH + PAGINATION + STATUS FILTER
     public PageResponse<TeacherResponseDTO> searchTeachers(
-            String name,
+            String keyword,
+            TeacherStatus status,
             int page,
             int size) {
 
@@ -140,13 +188,28 @@ public class TeacherService {
                 Sort.by("firstName").ascending()
         );
 
-        Page<Teacher> teacherPage =
-                teacherRepository
-                        .findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
-                                name,
-                                name,
-                                pageable
-                        );
+        String searchKeyword =
+                keyword == null ? "" : keyword.trim();
+
+        Page<Teacher> teacherPage;
+
+        if (status != null) {
+
+            teacherPage =
+                    teacherRepository.searchTeachersByStatus(
+                            searchKeyword,
+                            status,
+                            pageable
+                    );
+
+        } else {
+
+            teacherPage =
+                    teacherRepository.searchTeachers(
+                            searchKeyword,
+                            pageable
+                    );
+        }
 
         List<TeacherResponseDTO> teachers =
                 teacherPage.getContent()

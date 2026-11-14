@@ -11,8 +11,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
 @Configuration
+@EnableMethodSecurity
 @EnableWebSecurity
 public class SecurityConfig {
 
@@ -65,11 +67,30 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        // Public authentication endpoints
+                        .requestMatchers("/api/auth/**").permitAll()
+
+
+                        // Public announcements for Home page
+                        .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/announcements/published",
+                                        "/api/announcements/published/**"
+                        ).permitAll()
+
+                        // Public PDF downloads for published announcements.
+                        // The controller must verify that the announcement is published.
+                        .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/announcements/*/attachment/*"
+                        ).permitAll()
+
                         // Registration and login are public
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login"
                         ).permitAll()
+
                         // Logged-in user only
                         .requestMatchers(
                                 "/api/auth/me"
@@ -97,11 +118,29 @@ public class SecurityConfig {
 
                         // Student APIs
 
-                        // Only ADMIN can create students
+//                        // Only ADMIN can create students
+//                        .requestMatchers(
+//                                HttpMethod.POST,
+//                                "/api/students"
+//                        ).hasRole("ADMIN")
+
+                        // ADMIN and TEACHER can create students
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/students"
-                        ).hasRole("ADMIN")
+                        ).hasAnyRole("ADMIN", "TEACHER")
+
+                        // Students can access their own profile endpoint.
+                        .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/students/me"
+                        ).hasRole("STUDENT")
+
+                        // Students can access only their own enrollment history endpoint
+                        .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/enrollments/me"
+                        ).hasRole("STUDENT")
 
                         // ADMIN and TEACHER can view students
                         .requestMatchers(
@@ -123,8 +162,6 @@ public class SecurityConfig {
 
 
                         // Teacher APIs
-                        // -----------------------------
-
                         // Only ADMIN can create teachers
                          .requestMatchers(
                             HttpMethod.POST,
@@ -156,8 +193,6 @@ public class SecurityConfig {
                         ).hasRole("ADMIN")
 
                         // Class APIs
-                        // -----------------------------
-
                         // Only ADMIN can create classes
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -189,8 +224,6 @@ public class SecurityConfig {
                         ).hasRole("ADMIN")
 
                         // Section APIs
-                        // -----------------------------
-
                         // Only ADMIN can create sections
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -223,8 +256,6 @@ public class SecurityConfig {
 
 
                         // Subject APIs
-                        // -----------------------------
-
                         // Only ADMIN can create subjects
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -254,6 +285,51 @@ public class SecurityConfig {
                                 HttpMethod.DELETE,
                                 "/api/subjects/**"
                         ).hasRole("ADMIN")
+
+                        // Result Publication APIs
+                        // Only ADMIN can publish final results
+                        .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/results/enrollment/*/examination/*/publish"
+                        ).hasRole("ADMIN")
+
+                        // Only ADMIN TEACHER AND STUDENT can view result data
+                        .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/results/**"
+                        ).hasAnyRole("ADMIN", "TEACHER", "STUDENT")
+
+                        // Student Marks APIs
+                        // Only ADMIN and TEACHER can create marks
+                        .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/student-marks"
+                        ).hasAnyRole("ADMIN", "TEACHER")
+
+                        // Only ADMIN and TEACHER can update marks
+                        .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/api/student-marks/**"
+                        ).hasAnyRole("ADMIN", "TEACHER")
+
+                        // Only ADMIN can delete marks
+                        .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/api/student-marks/**"
+                        ).hasRole("ADMIN")
+
+                        // Students can request their own marks.
+                        // Add ownership validation before enabling this for students.
+                        .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/student-marks/student/**"
+                        ).hasAnyRole("ADMIN", "TEACHER", "STUDENT")
+
+                        // Other marks queries are restricted to staff.
+                        .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/student-marks/**"
+                        ).hasAnyRole("ADMIN", "TEACHER")
 
                         // Everything else requires authentication
                         .anyRequest()

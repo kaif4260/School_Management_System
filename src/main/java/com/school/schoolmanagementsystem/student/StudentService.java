@@ -11,18 +11,31 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import com.school.schoolmanagementsystem.security.Role;
+import com.school.schoolmanagementsystem.security.User;
+import com.school.schoolmanagementsystem.security.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 
 @Service
 public class StudentService {
 
     private final StudentRepository studentRepository;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public StudentService(StudentRepository studentRepository) {
+    public StudentService(StudentRepository studentRepository,
+                          UserRepository userRepository,
+                          PasswordEncoder passwordEncoder) {
         this.studentRepository = studentRepository;
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // CREATE
+    @Transactional
     public StudentResponseDTO createStudent(StudentRequestDTO request) {
 
         if (studentRepository.existsByEmail(request.getEmail())) {
@@ -46,6 +59,17 @@ public class StudentService {
         student.setAddress(request.getAddress());
 
         Student savedStudent = studentRepository.save(student);
+
+        User user = new User();
+
+        user.setEmail(savedStudent.getEmail());
+        user.setPassword(
+                passwordEncoder.encode(request.getPassword())
+        );
+        user.setRole(Role.STUDENT);
+        user.setEnabled(true);
+
+        userRepository.save(user);
 
         return convertToResponse(savedStudent);
     }
@@ -72,6 +96,7 @@ public class StudentService {
     }
 
     // UPDATE
+    @Transactional
     public StudentResponseDTO updateStudent(
             Long id,
             StudentRequestDTO request) {
@@ -100,6 +125,9 @@ public class StudentService {
             );
         }
 
+        // Keep old email before updating
+        String oldEmail = student.getEmail();
+
         student.setFirstName(request.getFirstName());
         student.setLastName(request.getLastName());
         student.setEmail(request.getEmail());
@@ -108,24 +136,70 @@ public class StudentService {
 
         Student updatedStudent = studentRepository.save(student);
 
+        // Find corresponding login account
+        User user = userRepository.findByEmail(oldEmail)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "User account not found for student: "
+                                        + oldEmail
+                        ));
+
+        // Synchronize login email
+        user.setEmail(updatedStudent.getEmail());
+
+        // Update password only if supplied
+        if (request.getPassword() != null
+                && !request.getPassword().isBlank()) {
+
+            user.setPassword(
+                    passwordEncoder.encode(request.getPassword())
+            );
+        }
+
+        userRepository.save(user);
+
         return convertToResponse(updatedStudent);
     }
 
+    // GET LOGGED-IN STUDENT PROFILE
+    public StudentResponseDTO getMyProfile(String email) {
+
+        Student student = studentRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Student profile not found for logged-in user"
+                        ));
+
+        return convertToResponse(student);
+    }
+
     // DELETE
+    @Transactional
     public void deleteStudent(Long id) {
 
-        if (!studentRepository.existsById(id)) {
-            throw new ResourceNotFoundException(
-                    "Student not found with id: " + id
-            );
-        }
+        Student student = studentRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Student not found with id: " + id
+                        ));
+
+        String email = student.getEmail();
+
+        // Delete student profile
+        studentRepository.delete(student);
+
+        // Delete login account
+        userRepository.findByEmail(email)
+                .ifPresent(userRepository::delete);
+
 
         studentRepository.deleteById(id);
     }
 
     // SEARCH + PAGINATION
+    // SEARCH + PAGINATION
     public PageResponse<StudentResponseDTO> searchStudents(
-            String name,
+            String keyword,
             int page,
             int size) {
 
@@ -136,12 +210,10 @@ public class StudentService {
         );
 
         Page<Student> studentPage =
-                studentRepository
-                        .findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
-                                name,
-                                name,
-                                pageable
-                        );
+                studentRepository.searchStudents(
+                        keyword == null ? "" : keyword.trim(),
+                        pageable
+                );
 
         List<StudentResponseDTO> students =
                 studentPage.getContent()

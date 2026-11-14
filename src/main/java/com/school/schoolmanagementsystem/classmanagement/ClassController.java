@@ -51,15 +51,16 @@ public class ClassController {
 
     // SEARCH
     @GetMapping("/search")
-    public ResponseEntity<PageResponse<ClassResponseDTO>>
-    searchClasses(
-            @RequestParam String name,
+    public ResponseEntity<PageResponse<ClassResponseDTO>> searchClasses(
+            @RequestParam(defaultValue = "") String name,
+            @RequestParam(required = false) ClassStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         return ResponseEntity.ok(
                 classService.searchClasses(
                         name,
+                        status,
                         page,
                         size
                 )

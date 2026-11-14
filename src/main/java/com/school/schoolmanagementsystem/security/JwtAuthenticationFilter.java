@@ -53,15 +53,16 @@ public class JwtAuthenticationFilter
 
 
         // Extract JWT
-        String token =
-                authHeader.substring(7);
+        String token = authHeader.substring(7);
+        System.out.println("JWT Authorization header received");
 
 
         try {
 
             // Extract email from JWT
-            String email =
-                    jwtService.extractEmail(token);
+            String email = jwtService.extractEmail(token);
+
+            System.out.println("JWT email extracted: " + email);
 
 
             // Check whether user is already authenticated
@@ -82,6 +83,8 @@ public class JwtAuthenticationFilter
                         && jwtService.isTokenValid(
                         token,
                         user)) {
+                    System.out.println("Spring Security authentication established");
+                    System.out.println("JWT validated successfully for: " + email);
 
                     // Convert role to Spring Security authority
                     SimpleGrantedAuthority authority =
@@ -121,7 +124,14 @@ public class JwtAuthenticationFilter
 
             // Invalid or expired JWT.
             // Continue the filter chain.
+            System.out.println(
+                    "JWT authentication failed: "
+                            + e.getMessage()
+            );
+
+            e.printStackTrace();
         }
+
 
 
         filterChain.doFilter(

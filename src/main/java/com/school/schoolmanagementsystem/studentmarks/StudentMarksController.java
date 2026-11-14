@@ -6,6 +6,10 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.school.schoolmanagementsystem.security.User;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.AccessDeniedException;
+import com.school.schoolmanagementsystem.studentmarks.dto.StudentMarksStatusDTO;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,16 +30,21 @@ public class StudentMarksController {
 
     // CREATE
     @PostMapping
-    public ResponseEntity<StudentMarksResponseDTO>
-    create(
-            @Valid
-            @RequestBody
-            StudentMarksRequestDTO request) {
+    public ResponseEntity<StudentMarksResponseDTO> create(
+            @Valid @RequestBody StudentMarksRequestDTO request,
+            Authentication authentication) {
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(service.create(request));
+        User user = getAuthenticatedUser(authentication);
+
+        StudentMarksResponseDTO response = service.create(
+                request,
+                user.getEmail(),
+                user.getRole().name().equals("ADMIN")
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
+
 
     // GET ALL
     @GetMapping
@@ -106,19 +115,74 @@ public class StudentMarksController {
         );
     }
 
-    // UPDATE
-    @PutMapping("/{id}")
-    public ResponseEntity<StudentMarksResponseDTO>
-    update(
-            @PathVariable Long id,
+    // GET MARKS ASSIGNMENT STATUS
 
-            @Valid
-            @RequestBody
-            StudentMarksRequestDTO request) {
+    @GetMapping("/status")
+    public ResponseEntity<List<StudentMarksStatusDTO>> getMarksStatus(
+            @RequestParam Long examinationSubjectId,
+            @RequestParam(required = false) Long sectionId) {
 
         return ResponseEntity.ok(
-                service.update(id, request)
+                service.getMarksStatus(
+                        examinationSubjectId,
+                        sectionId
+                )
         );
+    }
+
+
+    @GetMapping("/status/teacher")
+    public ResponseEntity<List<StudentMarksStatusDTO>> getTeacherMarksStatus(
+            @RequestParam Long examinationSubjectId,
+            @RequestParam(required = false) Long sectionId,
+            Authentication authentication) {
+
+        User user = getAuthenticatedUser(authentication);
+
+        if (!"TEACHER".equals(user.getRole().name())) {
+            throw new AccessDeniedException(
+                    "Only teachers can access this endpoint"
+            );
+        }
+
+        return ResponseEntity.ok(
+                service.getTeacherMarksStatus(
+                        examinationSubjectId,
+                        sectionId,
+                        user.getEmail()
+                )
+        );
+    }
+
+    // UPDATE
+    @PutMapping("/{id}")
+    public ResponseEntity<StudentMarksResponseDTO> update(
+            @PathVariable Long id,
+            @Valid @RequestBody StudentMarksRequestDTO request,
+            Authentication authentication) {
+
+        User user = getAuthenticatedUser(authentication);
+
+        StudentMarksResponseDTO response = service.update(
+                id,
+                request,
+                user.getEmail(),
+                user.getRole().name().equals("ADMIN")
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    private User getAuthenticatedUser(Authentication authentication) {
+        Object principal = authentication.getPrincipal();
+
+        if (!(principal instanceof User user)) {
+            throw new AccessDeniedException(
+                    "Unable to identify the authenticated user"
+            );
+        }
+
+        return user;
     }
 
     // DELETE

@@ -5,6 +5,11 @@ import com.school.schoolmanagementsystem.examination.dto.ExaminationResponseDTO;
 import com.school.schoolmanagementsystem.exception.DuplicateResourceException;
 import com.school.schoolmanagementsystem.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
+import com.school.schoolmanagementsystem.dto.PageResponse;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
@@ -195,6 +200,59 @@ public class ExaminationService {
                                 ));
 
         examinationRepository.delete(examination);
+    }
+
+    // SEARCH + PAGINATION
+    public PageResponse<ExaminationResponseDTO> searchExaminations(
+            String keyword,
+            ExaminationStatus status,
+            int page,
+            int size) {
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by("startDate").ascending()
+        );
+
+        String searchKeyword =
+                keyword == null ? "" : keyword.trim();
+
+        Page<Examination> examinationPage;
+
+        if (status != null) {
+
+            examinationPage =
+                    examinationRepository.searchExaminationsByStatus(
+                            searchKeyword,
+                            status,
+                            pageable
+                    );
+
+        } else {
+
+            examinationPage =
+                    examinationRepository.searchExaminations(
+                            searchKeyword,
+                            pageable
+                    );
+        }
+
+        List<ExaminationResponseDTO> examinations =
+                examinationPage.getContent()
+                        .stream()
+                        .map(this::convertToResponse)
+                        .toList();
+
+        return new PageResponse<>(
+                examinations,
+                examinationPage.getNumber(),
+                examinationPage.getSize(),
+                examinationPage.getTotalElements(),
+                examinationPage.getTotalPages(),
+                examinationPage.isFirst(),
+                examinationPage.isLast()
+        );
     }
 
     // ENTITY → DTO

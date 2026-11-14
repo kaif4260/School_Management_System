@@ -14,6 +14,14 @@ public interface TeachingAssignmentRepository
             Long sectionId
     );
 
+    boolean existsByTeacher_IdAndSubject_IdAndSchoolClass_IdAndSection_IdAndStatus(
+            Long teacherId,
+            Long subjectId,
+            Long classId,
+            Long sectionId,
+            AssignmentStatus status
+    );
+
     List<TeachingAssignment> findByTeacherId(
             Long teacherId
     );

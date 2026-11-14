@@ -19,6 +19,10 @@ public class StudentRequestDTO {
     @Email(message = "Please provide a valid email")
     private String email;
 
+//    @NotBlank(message = "Password is required")
+    @Size(min = 8, message = "Password must be at least 8 characters")
+    private String password;
+
     @NotBlank(message = "Phone number is required")
     @Pattern(
             regexp = "^[0-9]{10}$",
@@ -51,6 +55,14 @@ public class StudentRequestDTO {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public void setEmail(String email) {

@@ -3,6 +3,7 @@ package com.school.schoolmanagementsystem.teacher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.Optional;
 
@@ -36,10 +37,39 @@ public interface TeacherRepository
             Long id
     );
 
-    Page<Teacher>
-    findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
-            String firstName,
-            String lastName,
+    // SEARCH BY NAME, EMPLOYEE ID, EMAIL OR PHONE
+    @Query("""
+            SELECT t
+            FROM Teacher t
+            WHERE
+                LOWER(t.firstName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                OR LOWER(t.lastName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                OR LOWER(t.employeeId) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                OR LOWER(t.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                OR t.phone LIKE CONCAT('%', :keyword, '%')
+            """)
+    Page<Teacher> searchTeachers(
+            String keyword,
+            Pageable pageable
+    );
+
+    // SEARCH + STATUS
+    @Query("""
+            SELECT t
+            FROM Teacher t
+            WHERE
+                (
+                    LOWER(t.firstName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                    OR LOWER(t.lastName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                    OR LOWER(t.employeeId) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                    OR LOWER(t.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                    OR t.phone LIKE CONCAT('%', :keyword, '%')
+                )
+                AND t.status = :status
+            """)
+    Page<Teacher> searchTeachersByStatus(
+            String keyword,
+            TeacherStatus status,
             Pageable pageable
     );
 }

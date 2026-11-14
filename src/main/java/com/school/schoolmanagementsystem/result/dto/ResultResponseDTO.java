@@ -17,6 +17,7 @@ public class ResultResponseDTO {
 
     private String academicYear;
 
+    // Legacy single-examination fields
     private Long examinationId;
     private String examinationName;
 
@@ -24,18 +25,23 @@ public class ResultResponseDTO {
     private Integer totalObtainedMarks;
 
     private Double percentage;
-
     private String grade;
-
     private String result;
 
     private List<SubjectResultDTO> subjects;
 
+    // Individual Mid Term and Annual examination results
+    private List<ExaminationResultDTO> examinationResults;
 
-    public ResultResponseDTO() {
-    }
+    // Combined final result (Mid Term 20% + Annual 80%)
+    private Double finalPercentage;
+    private String finalGrade;
+    private String finalResult;
 
+    // Combined result for each subject
+    private List<FinalSubjectResultDTO> finalSubjects;
 
+    // Existing constructor - kept for backward compatibility
     public ResultResponseDTO(
             Long enrollmentId,
             Long studentId,
@@ -72,6 +78,47 @@ public class ResultResponseDTO {
         this.subjects = subjects;
     }
 
+    // Constructor including individual examination results
+    public ResultResponseDTO(
+            Long enrollmentId,
+            Long studentId,
+            String studentName,
+            Long classId,
+            String className,
+            Long sectionId,
+            String sectionName,
+            String academicYear,
+            Long examinationId,
+            String examinationName,
+            Integer totalMaxMarks,
+            Integer totalObtainedMarks,
+            Double percentage,
+            String grade,
+            String result,
+            List<SubjectResultDTO> subjects,
+            List<ExaminationResultDTO> examinationResults) {
+
+        this(
+                enrollmentId,
+                studentId,
+                studentName,
+                classId,
+                className,
+                sectionId,
+                sectionName,
+                academicYear,
+                examinationId,
+                examinationName,
+                totalMaxMarks,
+                totalObtainedMarks,
+                percentage,
+                grade,
+                result,
+                subjects
+        );
+
+        this.examinationResults = examinationResults;
+    }
 
     public Long getEnrollmentId() {
         return enrollmentId;
@@ -135,5 +182,47 @@ public class ResultResponseDTO {
 
     public List<SubjectResultDTO> getSubjects() {
         return subjects;
+    }
+
+    public List<ExaminationResultDTO> getExaminationResults() {
+        return examinationResults;
+    }
+
+    public Double getFinalPercentage() {
+        return finalPercentage;
+    }
+
+    public String getFinalGrade() {
+        return finalGrade;
+    }
+
+    public String getFinalResult() {
+        return finalResult;
+    }
+
+    public List<FinalSubjectResultDTO> getFinalSubjects() {
+        return finalSubjects;
+    }
+
+    public void setExaminationResults(
+            List<ExaminationResultDTO> examinationResults) {
+        this.examinationResults = examinationResults;
+    }
+
+    public void setFinalPercentage(Double finalPercentage) {
+        this.finalPercentage = finalPercentage;
+    }
+
+    public void setFinalGrade(String finalGrade) {
+        this.finalGrade = finalGrade;
+    }
+
+    public void setFinalResult(String finalResult) {
+        this.finalResult = finalResult;
+    }
+
+    public void setFinalSubjects(
+            List<FinalSubjectResultDTO> finalSubjects) {
+        this.finalSubjects = finalSubjects;
     }
 }

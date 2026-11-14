@@ -55,16 +55,19 @@ public class SubjectController {
     }
 
     // SEARCH
+    // SEARCH + FILTER + PAGINATION
     @GetMapping("/search")
     public ResponseEntity<PageResponse<SubjectResponseDTO>>
     searchSubjects(
-            @RequestParam String name,
+            @RequestParam(defaultValue = "") String name,
+            @RequestParam(required = false) SubjectStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         return ResponseEntity.ok(
                 subjectService.searchSubjects(
                         name,
+                        status,
                         page,
                         size
                 )

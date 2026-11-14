@@ -61,17 +61,21 @@ public class SectionController {
         );
     }
 
-    // SEARCH
+    // SEARCH + PAGINATION + FILTERS
     @GetMapping("/search")
     public ResponseEntity<PageResponse<SectionResponseDTO>>
     searchSections(
-            @RequestParam String name,
+            @RequestParam(defaultValue = "") String name,
+            @RequestParam(required = false) Long classId,
+            @RequestParam(required = false) SectionStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         return ResponseEntity.ok(
                 sectionService.searchSections(
                         name,
+                        classId,
+                        status,
                         page,
                         size
                 )

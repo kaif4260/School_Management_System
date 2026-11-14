@@ -136,8 +136,10 @@ public class ClassService {
     }
 
     // SEARCH + PAGINATION
+    // SEARCH + PAGINATION + STATUS FILTER
     public PageResponse<ClassResponseDTO> searchClasses(
             String name,
+            ClassStatus status,
             int page,
             int size) {
 
@@ -147,12 +149,27 @@ public class ClassService {
                 Sort.by("name").ascending()
         );
 
-        Page<SchoolClass> classPage =
-                classRepository
-                        .findByNameContainingIgnoreCase(
-                                name,
-                                pageable
-                        );
+        Page<SchoolClass> classPage;
+
+        if (status != null) {
+
+            classPage =
+                    classRepository
+                            .findByNameContainingIgnoreCaseAndStatus(
+                                    name,
+                                    status,
+                                    pageable
+                            );
+
+        } else {
+
+            classPage =
+                    classRepository
+                            .findByNameContainingIgnoreCase(
+                                    name,
+                                    pageable
+                            );
+        }
 
         List<ClassResponseDTO> classes =
                 classPage.getContent()

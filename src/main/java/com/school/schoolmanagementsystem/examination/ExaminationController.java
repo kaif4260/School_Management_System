@@ -1,5 +1,6 @@
 package com.school.schoolmanagementsystem.examination;
 
+import com.school.schoolmanagementsystem.dto.PageResponse;
 import com.school.schoolmanagementsystem.examination.dto.ExaminationRequestDTO;
 import com.school.schoolmanagementsystem.examination.dto.ExaminationResponseDTO;
 import jakarta.validation.Valid;
@@ -45,6 +46,25 @@ public class ExaminationController {
         return ResponseEntity.ok(
                 examinationService
                         .getAllExaminations()
+        );
+    }
+
+    // SEARCH + PAGINATION
+    @GetMapping("/search")
+    public ResponseEntity<PageResponse<ExaminationResponseDTO>>
+    searchExaminations(
+            @RequestParam(defaultValue = "") String keyword,
+            @RequestParam(required = false) ExaminationStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        return ResponseEntity.ok(
+                examinationService.searchExaminations(
+                        keyword,
+                        status,
+                        page,
+                        size
+                )
         );
     }
 

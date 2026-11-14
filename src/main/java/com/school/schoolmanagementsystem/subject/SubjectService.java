@@ -197,8 +197,10 @@ public class SubjectService {
     }
 
     // SEARCH + PAGINATION
+    // SEARCH + STATUS + PAGINATION
     public PageResponse<SubjectResponseDTO> searchSubjects(
-            String name,
+            String keyword,
+            SubjectStatus status,
             int page,
             int size) {
 
@@ -208,12 +210,28 @@ public class SubjectService {
                 Sort.by("name").ascending()
         );
 
-        Page<Subject> subjectPage =
-                subjectRepository
-                        .findByNameContainingIgnoreCase(
-                                name,
-                                pageable
-                        );
+        String searchKeyword =
+                keyword == null ? "" : keyword.trim();
+
+        Page<Subject> subjectPage;
+
+        if (status != null) {
+
+            subjectPage =
+                    subjectRepository.searchSubjectsByStatus(
+                            searchKeyword,
+                            status,
+                            pageable
+                    );
+
+        } else {
+
+            subjectPage =
+                    subjectRepository.searchSubjects(
+                            searchKeyword,
+                            pageable
+                    );
+        }
 
         List<SubjectResponseDTO> subjects =
                 subjectPage.getContent()

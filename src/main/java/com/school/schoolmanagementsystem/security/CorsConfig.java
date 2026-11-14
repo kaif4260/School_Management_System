@@ -19,7 +19,7 @@ public class CorsConfig {
 
         // Frontend URL
         configuration.setAllowedOrigins(
-                List.of("http://localhost:3000")
+                List.of("http://localhost:5173")
         );
 
         // HTTP methods allowed
