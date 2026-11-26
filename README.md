@@ -206,34 +206,38 @@ Docker: Runs the frontend, backend, and database in separate containers.
 
 ## 📁 Project Structure
 
-`School_Management_System/
+## 📁 Project Structure
+
+```text
+School_Management_System/
 │
 ├── src/
 │   └── main/
 │       ├── java/
-│       │   └── ...                 # Spring Boot source code
+│       │   └── ...                     # Spring Boot application source
 │       └── resources/
-│           └── application.properties
+│           └── application.properties   # Application configuration
 │
-├── frontend/
+├── frontend/                            # React frontend
 │   ├── public/
 │   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   └── services/
+│   │   ├── components/                  # Reusable UI components
+│   │   ├── pages/                       # Application pages
+│   │   └── services/                    # API and service logic
 │   ├── nginx/
-│   │   └── default.conf
-│   ├── Dockerfile
+│   │   └── default.conf                  # Nginx reverse proxy config
+│   ├── Dockerfile                       # Frontend Docker image
 │   ├── package.json
 │   └── vite.config.js
 │
-├── Dockerfile
-├── docker-compose.yml
-├── .dockerignore
-├── .env.example
+├── Dockerfile                           # Backend Docker image
+├── docker-compose.yml                   # Multi-container orchestration
+├── .dockerignore                        # Docker build exclusions
+├── .env.example                         # Environment variable template
 ├── .gitignore
-├── pom.xml
-└── README.md`
+├── pom.xml                              # Maven dependencies
+└── README.md
+```
 
 ## 🚀 Getting Started
 
