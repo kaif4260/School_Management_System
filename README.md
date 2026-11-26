@@ -1,4 +1,4 @@
-﻿🎓 School Management System
+﻿# 🎓 **School Management System**
 
 <p align="center">
   A Full-Stack School Management System built with Spring Boot, React, and PostgreSQL.
@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Docker-Deployment-2496ED?style=for-the-badge&logo=docker" />
 </p>
 
-📌 Overview
+## 📌 Overview
 
 The School Management System is a full-stack web application designed to simplify and centralize school administration and academic operations.
 
@@ -22,9 +22,9 @@ It follows a role-based architecture with separate access and dashboards for Adm
 
 The project uses Spring Boot for backend development, React for the frontend, and PostgreSQL for data management. Docker and Docker Compose are used to containerize and run the application.
 
-✨ Key Features
+## ✨ Key Features
 
-👨‍💼 Admin Module
+### 👨‍💼 Admin Module
 
 Admin dashboard with school statistics.
 
@@ -48,7 +48,7 @@ Timetable management.
 
 Announcement management with PDF attachments.
 
-👨‍🏫 Teacher Module
+### 👨‍🏫 Teacher Module
 
 Teacher dashboard.
 
@@ -64,7 +64,7 @@ Access announcements.
 
 View teaching timetable.
 
-🎓 Student Module
+### 🎓 Student Module
 
 Student dashboard.
 
@@ -76,7 +76,7 @@ Access announcements.
 
 View timetable.
 
-🔐 Authentication & Authorization
+### 🔐 Authentication & Authorization
 
 JWT-based authentication.
 
@@ -88,7 +88,7 @@ Protected frontend routes.
 
 Stateless authentication using Spring Security.
 
-📊 Academic Management
+### 📊 Academic Management
 
 Examination management.
 
@@ -102,7 +102,7 @@ Mid-Term and Annual examination weighting.
 
 Student enrollment and academic records.
 
-💰 Fee Management
+### 💰 Fee Management
 
 Fee assignment.
 
@@ -112,7 +112,7 @@ Pending balance calculation.
 
 Partial and completed payment status.
 
-📢 Announcement Management
+### 📢 Announcement Management
 
 Create and manage announcements.
 
@@ -122,7 +122,7 @@ PDF attachment support.
 
 Separate announcement access for students and teachers.
 
-🛠️ Technology Stack
+### 🛠️ Technology Stack
 
 Category
 
@@ -172,7 +172,7 @@ Development Tools
 
 IntelliJ IDEA, VS Code
 
-🏗️ Project Architecture
+## 🏗️ Project Architecture
 
 The application follows a three-tier architecture.
 
@@ -204,7 +204,7 @@ Database: PostgreSQL stores application and academic data.
 
 Docker: Runs the frontend, backend, and database in separate containers.
 
-📁 Project Structure
+## 📁 Project Structure
 
 School_Management_System/
 │
@@ -235,7 +235,7 @@ School_Management_System/
 ├── pom.xml
 └── README.md
 
-🚀 Getting Started
+## 🚀 Getting Started
 
 Prerequisites
 
@@ -251,7 +251,7 @@ Docker Desktop
 
 Git
 
-1. Clone the Repository
+### 1. Clone the Repository
 
 git clone https://github.com/kaif4260/School_Management_System.git
 
@@ -259,7 +259,7 @@ Navigate to the project directory:
 
 cd School_Management_System
 
-2. Configure Environment Variables
+### 2. Configure Environment Variables
 
 Create your local environment file from the example:
 
@@ -275,7 +275,7 @@ Use the same password configured for the PostgreSQL database.
 
 Important: Never commit your actual .env file or database credentials to GitHub.
 
-3. Prepare the Docker Volume
+### 3. Prepare the Docker Volume
 
 The Docker Compose configuration uses an external PostgreSQL volume named:
 
@@ -287,7 +287,7 @@ docker volume create school-management-deployment_postgres_data
 
 If you already have the volume, keep using it to preserve your existing database data.
 
-4. Build and Run the Application
+### 4. Build and Run the Application
 
 Run the following command from the project root:
 
@@ -301,7 +301,7 @@ Spring Boot backend container.
 
 React frontend with Nginx container.
 
-5. Access the Application
+### 5. Access the Application
 
 Once the containers are running, open:
 
@@ -323,7 +323,7 @@ localhost:5432
 
 The backend API is accessed through the frontend's Nginx proxy for browser requests.
 
-🐳 Docker Management Commands
+### 🐳 Docker Management Commands
 
 Start containers:
 
@@ -355,7 +355,7 @@ docker compose down
 
 Stopping containers without removing the PostgreSQL volume preserves database data.
 
-🔒 Security
+### 🔒 Security
 
 Security is an important part of this application.
 
@@ -375,7 +375,7 @@ Git-ignored environment and uploaded files.
 
 Note: Before public production deployment, configure production-grade secrets, HTTPS, database access restrictions, and appropriate server security settings.
 
-🔄 Development Workflow
+### 🔄 Development Workflow
 
 The project is maintained using Git and GitHub.
 
@@ -389,7 +389,7 @@ git add .
 git commit -m "Describe your changes"
 git push origin main
 
-📌 Future Enhancements
+### 📌 Future Enhancements
 
 Potential improvements for future development include:
 
@@ -405,7 +405,7 @@ Additional dashboard insights.
 
 Automated testing and CI/CD integration.
 
-👨‍💻 Author
+## 👨‍💻 Author
 
 Kaif
 
