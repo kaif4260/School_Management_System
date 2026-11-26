@@ -31,3 +31,12 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Docker Deployment ###
+.env
+.env.*
+!.env.example
+
+uploads/
+*.dump
+school_management_backup*
