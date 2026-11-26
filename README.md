@@ -1,128 +1,335 @@
-﻿School Management System
+﻿🎓 School Management System
 
-A full-stack School Management System built using Java, Spring Boot, React, and PostgreSQL. The application provides centralized management of students, teachers, classes, examinations, results, fees, timetables, and announcements.
+<p align="center">
+  A Full-Stack School Management System built with Spring Boot, React, and PostgreSQL.
+</p>
 
-The application is containerized using Docker and Docker Compose for consistent multi-container deployment.
+<p align="center">
+  <img src="https://img.shields.io/badge/Java-17-orange?style=for-the-badge&logo=openjdk" />
+  <img src="https://img.shields.io/badge/Spring%20Boot-Backend-6DB33F?style=for-the-badge&logo=springboot" />
+  <img src="https://img.shields.io/badge/React-Frontend-61DAFB?style=for-the-badge&logo=react" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Database-4169E1?style=for-the-badge&logo=postgresql" />
+  <img src="https://img.shields.io/badge/Docker-Deployment-2496ED?style=for-the-badge&logo=docker" />
+</p>
 
-Tech Stack
+📌 Overview
+
+The School Management System is a full-stack web application designed to simplify and centralize school administration and academic operations.
+
+The application provides a centralized platform for managing students, teachers, classes, subjects, examinations, marks, results, fees, timetables, and announcements.
+
+It follows a role-based architecture with separate access and dashboards for Administrators, Teachers, and Students.
+
+The project uses Spring Boot for backend development, React for the frontend, and PostgreSQL for data management. Docker and Docker Compose are used to containerize and run the application.
+
+✨ Key Features
+
+👨‍💼 Admin Module
+
+Admin dashboard with school statistics.
+
+Student and teacher management.
+
+Class and section management.
+
+Subject management.
+
+Teaching assignment management.
+
+Student enrollment.
+
+Examination and examination-subject management.
+
+Marks monitoring and result publication.
+
+Fee management and payment tracking.
+
+Timetable management.
+
+Announcement management with PDF attachments.
+
+👨‍🏫 Teacher Module
+
+Teacher dashboard.
+
+View assigned classes and subjects.
+
+View assigned students.
+
+Manage student marks for assigned subjects.
+
+View examination results.
+
+Access announcements.
+
+View teaching timetable.
+
+🎓 Student Module
+
+Student dashboard.
+
+View personal profile.
+
+View examination results.
+
+Access announcements.
+
+View timetable.
+
+🔐 Authentication & Authorization
+
+JWT-based authentication.
+
+Role-based access control.
+
+Password encryption using BCrypt.
+
+Protected frontend routes.
+
+Stateless authentication using Spring Security.
+
+📊 Academic Management
+
+Examination management.
+
+Subject assignment to examinations.
+
+Marks entry and monitoring.
+
+Result calculation and publication.
+
+Mid-Term and Annual examination weighting.
+
+Student enrollment and academic records.
+
+💰 Fee Management
+
+Fee assignment.
+
+Payment tracking.
+
+Pending balance calculation.
+
+Partial and completed payment status.
+
+📢 Announcement Management
+
+Create and manage announcements.
+
+Audience-based announcements.
+
+PDF attachment support.
+
+Separate announcement access for students and teachers.
+
+🛠️ Technology Stack
+
+Category
+
+Technologies
 
 Backend
 
-Java 17
-
-Spring Boot
-
-Spring Security and JWT
-
-Spring Data JPA / Hibernate
-
-Maven
+Java 17, Spring Boot
 
 Frontend
 
-React
+React, JavaScript, Vite
 
-JavaScript
+Database
 
-Vite
+PostgreSQL 17
+
+ORM
+
+Hibernate, Spring Data JPA
+
+Security
+
+Spring Security, JWT, BCrypt
+
+API Communication
+
+REST APIs, Axios
+
+Frontend Routing
+
+React Router
+
+Containerization
+
+Docker, Docker Compose
+
+Web Server
 
 Nginx
 
-Database
+Version Control
 
-PostgreSQL 17
+Git, GitHub
 
-Deployment
+Development Tools
 
-Docker
+IntelliJ IDEA, VS Code
 
-Docker Compose
+🏗️ Project Architecture
 
-Multi-stage Docker builds
+The application follows a three-tier architecture.
 
-Nginx reverse proxy
+              CLIENT / BROWSER
+                     |
+                     v
+              REACT FRONTEND
+                     |
+                     v
+                  NGINX
+                     |
+             REST API PROXY
+                     |
+                     v
+             SPRING BOOT API
+                     |
+                     v
+                POSTGRESQL
 
-Architecture
+Architecture Components
 
-flowchart TD
-    A["User / Browser<br/>localhost:8081"]
-    B["Frontend Container<br/>React + Nginx"]
-    C["Backend Container<br/>Spring Boot :8080"]
-    D[("PostgreSQL 17<br/>Database Container")]
-    E[("Persistent Docker Volume<br/>postgres_data")]
+Frontend: React provides the user interface and communicates with backend REST APIs.
 
-    A --> B
-    B -->|"Static React files"| A
-    B -->|"/api/* requests"| C
-    C -->|"JDBC"| D
-    D --- E
+Nginx: Serves the production frontend and forwards API requests to the backend.
 
-Docker Services
+Backend: Spring Boot handles business logic, authentication, authorization, and database operations.
 
-Service
+Database: PostgreSQL stores application and academic data.
 
-Technology
+Docker: Runs the frontend, backend, and database in separate containers.
 
-Purpose
+📁 Project Structure
 
-Frontend
+School_Management_System/
+│
+├── src/
+│   └── main/
+│       ├── java/
+│       │   └── ...                 # Spring Boot source code
+│       └── resources/
+│           └── application.properties
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   └── services/
+│   ├── nginx/
+│   │   └── default.conf
+│   ├── Dockerfile
+│   ├── package.json
+│   └── vite.config.js
+│
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── pom.xml
+└── README.md
 
-React + Nginx
-
-Serves the production frontend and proxies API requests
-
-Backend
-
-Spring Boot + Java 17
-
-Handles REST APIs and business logic
-
-Database
-
-PostgreSQL 17
-
-Stores application data
-
-Key Docker Implementation
-
-Used multi-stage Docker builds to separate application build environments from runtime images.
-
-Built the Spring Boot backend using Maven and Java 17.
-
-Built the React frontend using Node.js 24 Alpine and served it using Nginx Alpine.
-
-Configured Nginx as a reverse proxy to forward /api/ requests to the backend container.
-
-Configured Docker networking for inter-container communication.
-
-Used PostgreSQL health checks and depends_on to manage backend startup dependencies.
-
-Configured persistent PostgreSQL storage using Docker named volumes.
-
-Used environment variables for database credentials and deployment configuration.
-
-Configured a bind mount for uploaded announcement PDF files.
+🚀 Getting Started
 
 Prerequisites
 
-Docker Desktop
+Make sure the following tools are installed:
 
-Docker Compose
+Java 17 or later
+
+Node.js and npm (for frontend development)
+
+PostgreSQL 17 (for manual local setup)
+
+Docker Desktop
 
 Git
 
-Run the Application
-
-Clone the repository:
+1. Clone the Repository
 
 git clone https://github.com/kaif4260/School_Management_System.git
+
+Navigate to the project directory:
+
 cd School_Management_System
 
-Create a .env file in the project root:
+2. Configure Environment Variables
 
-DB_PASSWORD=your_secure_password
+Create your local environment file from the example:
 
-Start the application:
+Windows PowerShell:
+
+Copy-Item .env.example .env
+
+Open .env and configure your database password:
+
+DB_PASSWORD=your_secure_database_password
+
+Use the same password configured for the PostgreSQL database.
+
+Important: Never commit your actual .env file or database credentials to GitHub.
+
+3. Prepare the Docker Volume
+
+The Docker Compose configuration uses an external PostgreSQL volume named:
+
+school-management-deployment_postgres_data
+
+For a fresh installation where this volume does not already exist, create it:
+
+docker volume create school-management-deployment_postgres_data
+
+If you already have the volume, keep using it to preserve your existing database data.
+
+4. Build and Run the Application
+
+Run the following command from the project root:
+
+docker compose up -d --build
+
+Docker Compose will build and start:
+
+PostgreSQL database container.
+
+Spring Boot backend container.
+
+React frontend with Nginx container.
+
+5. Access the Application
+
+Once the containers are running, open:
+
+Component
+
+URL
+
+Frontend Application
+
+http://localhost:8081
+
+Backend API
+
+http://localhost:8080
+
+PostgreSQL
+
+localhost:5432
+
+The backend API is accessed through the frontend's Nginx proxy for browser requests.
+
+🐳 Docker Management Commands
+
+Start containers:
+
+docker compose up -d
+
+Rebuild and restart containers:
 
 docker compose up -d --build
 
@@ -130,52 +337,82 @@ Check running containers:
 
 docker compose ps
 
-View logs:
+View application logs:
 
 docker compose logs -f
 
-Stop the application:
+View backend logs:
+
+docker compose logs -f backend
+
+View database logs:
+
+docker compose logs -f db
+
+Stop containers:
 
 docker compose down
 
-Application Access
+Stopping containers without removing the PostgreSQL volume preserves database data.
 
-Frontend: http://localhost:8081
+🔒 Security
 
-Backend API: Access through the frontend Nginx reverse proxy using /api/.
+Security is an important part of this application.
 
-Persistent Storage
+JWT-based authentication.
 
-PostgreSQL data is stored in the Docker named volume postgres_data, allowing database data to persist across container recreation.
+Role-based authorization for Admin, Teacher, and Student.
 
-Uploaded announcement PDFs are stored in the host directory uploads/announcements and mounted into the backend container.
+BCrypt password hashing.
 
-Security
+Protected REST API endpoints.
 
-Database credentials are provided through environment variables.
+Stateless Spring Security configuration.
 
-.env files are excluded from Git.
+Environment-based database credentials.
 
-Database backups and uploaded files are excluded from the repository.
+Git-ignored environment and uploaded files.
 
-Production secrets should never be committed to version control.
+Note: Before public production deployment, configure production-grade secrets, HTTPS, database access restrictions, and appropriate server security settings.
 
-Project Structure
+🔄 Development Workflow
 
-School_Management_System/
-â”œâ”€â”€ src/                       # Spring Boot backend
-â”œâ”€â”€ Dockerfile                 # Backend Dockerfile
-â”œâ”€â”€ frontend/
-â”‚   â”œâ”€â”€ src/                   # React application
-â”‚   â”œâ”€â”€ public/
-â”‚   â”œâ”€â”€ nginx/
-â”‚   â”‚   â””â”€â”€ default.conf       # Nginx configuration
-â”‚   â””â”€â”€ Dockerfile             # Frontend Dockerfile
-â”œâ”€â”€ docker-compose.yml
-â”œâ”€â”€ .dockerignore
-â”œâ”€â”€ .gitignore
-â””â”€â”€ README.md
+The project is maintained using Git and GitHub.
 
-License
+To pull the latest changes:
 
-This project is developed for educational and portfolio purposes.
+git pull origin main
+
+To commit and push updates:
+
+git add .
+git commit -m "Describe your changes"
+git push origin main
+
+📌 Future Enhancements
+
+Potential improvements for future development include:
+
+Production deployment with HTTPS.
+
+Enhanced reporting and analytics.
+
+Reusable PDF report generation.
+
+Email notifications.
+
+Additional dashboard insights.
+
+Automated testing and CI/CD integration.
+
+👨‍💻 Author
+
+Kaif
+
+GitHub: @kaif4260
+
+Project Repository: School Management System
+
+<p align="center">
+  <b>Built with ❤️ using Java, Spring Boot, React, and PostgreSQL.</b>
+</p>
