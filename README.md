@@ -206,7 +206,7 @@ Docker: Runs the frontend, backend, and database in separate containers.
 
 ## 📁 Project Structure
 
-School_Management_System/
+`School_Management_System/
 │
 ├── src/
 │   └── main/
@@ -233,7 +233,7 @@ School_Management_System/
 ├── .env.example
 ├── .gitignore
 ├── pom.xml
-└── README.md
+└── README.md`
 
 ## 🚀 Getting Started
 
