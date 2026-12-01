@@ -1,36 +1,38 @@
+
 package com.school.schoolmanagementsystem.security;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.http.HttpMethod;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authentication.AuthenticationProvider;
+
+import org.springframework.http.HttpStatus;
+
+import java.util.function.Supplier;
 
 @Configuration
-@EnableMethodSecurity
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
-
-    private final JwtAuthenticationFilter jwtAuthenticationFilter;
-    private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
-    private final JwtAccessDeniedHandler jwtAccessDeniedHandler;
-
-    public SecurityConfig(
-            JwtAuthenticationFilter jwtAuthenticationFilter,
-            JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint,
-            JwtAccessDeniedHandler jwtAccessDeniedHandler) {
-
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-        this.jwtAuthenticationEntryPoint = jwtAuthenticationEntryPoint;
-        this.jwtAccessDeniedHandler = jwtAccessDeniedHandler;
-    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -38,312 +40,292 @@ public class SecurityConfig {
     }
 
     @Bean
+    public AuthenticationProvider authenticationProvider(
+            CustomUserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder) {
+
+        DaoAuthenticationProvider provider =
+                new DaoAuthenticationProvider(userDetailsService);
+
+        provider.setPasswordEncoder(passwordEncoder);
+
+        return provider;
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(
+            AuthenticationProvider authenticationProvider) {
+
+        return new ProviderManager(authenticationProvider);
+    }
+
+    @Bean
+    public HttpSessionSecurityContextRepository securityContextRepository() {
+        HttpSessionSecurityContextRepository repository =
+                new HttpSessionSecurityContextRepository();
+
+        repository.setAllowSessionCreation(true);
+
+        return repository;
+    }
+
+    @Bean
+    public CookieCsrfTokenRepository csrfTokenRepository() {
+        CookieCsrfTokenRepository repository =
+                CookieCsrfTokenRepository.withHttpOnlyFalse();
+
+        repository.setCookiePath("/");
+        repository.setCookieName("XSRF-TOKEN");
+        repository.setHeaderName("X-XSRF-TOKEN");
+
+        return repository;
+    }
+
+    @Bean
+    public CsrfTokenRequestHandler csrfTokenRequestHandler() {
+        return new SpaCsrfTokenRequestHandler();
+    }
+
+
+
+    @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http,
+            HttpSessionSecurityContextRepository securityContextRepository,
+            CookieCsrfTokenRepository csrfTokenRepository,
+            CsrfTokenRequestHandler csrfTokenRequestHandler
+    ) throws Exception {
 
         http
-
-                // Disable CSRF because this is a REST API
-                .csrf(csrf -> csrf.disable())
-                //Enable CORS
                 .cors(cors -> {})
 
-                // JWT authentication is stateless
-                .sessionManagement(session ->
-                        session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(csrfTokenRepository)
+                        .csrfTokenRequestHandler(csrfTokenRequestHandler)
+                )
+
+                .securityContext(context -> context
+                        .securityContextRepository(securityContextRepository)
+                )
+
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .sessionFixation(fixation -> fixation.changeSessionId())
+                )
+
+                .logout(logout -> logout
+                        .logoutUrl("/api/auth/logout")
+                        .invalidateHttpSession(true)
+                        .clearAuthentication(true)
+                        .deleteCookies("JSESSIONID", "XSRF-TOKEN")
+                        .logoutSuccessHandler(
+                                new HttpStatusReturningLogoutSuccessHandler(
+                                        HttpStatus.NO_CONTENT
+                                )
                         )
                 )
-                // Handle unauthenticated requests
-                .exceptionHandling(exception ->
-                        exception
-                                .authenticationEntryPoint(
-                                        jwtAuthenticationEntryPoint
-                                )
-                                .accessDeniedHandler(
-                                        jwtAccessDeniedHandler
-                                )
+
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) ->
+                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED)
+                        )
+                        .accessDeniedHandler((request, response, accessDeniedException) ->
+                                response.sendError(HttpServletResponse.SC_FORBIDDEN)
+                        )
                 )
 
                 .authorizeHttpRequests(auth -> auth
 
                         // Public authentication endpoints
-                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/auth/login").permitAll()
+                        .requestMatchers("/api/auth/register").permitAll()
+                        .requestMatchers("/api/auth/csrf").permitAll()
 
+                        // Current authenticated user
+                        .requestMatchers("/api/auth/me").authenticated()
+                        .requestMatchers("/api/auth/change-password").authenticated()
 
-                        // Public announcements for Home page
+                        // Public published announcements
                         .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/announcements/published",
-                                        "/api/announcements/published/**"
+                                HttpMethod.GET,
+                                "/api/announcements/published",
+                                "/api/announcements/published/**"
                         ).permitAll()
 
-                        // Public PDF downloads for published announcements.
-                        // The controller must verify that the announcement is published.
+                        // Public announcement PDF downloads.
+                        // Controller must verify publication status.
                         .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/announcements/*/attachment/*"
+                                HttpMethod.GET,
+                                "/api/announcements/*/attachment/*"
                         ).permitAll()
 
-                        // Registration and login are public
-                        .requestMatchers(
-                                "/api/auth/register",
-                                "/api/auth/login"
-                        ).permitAll()
+                        // Security test endpoints
+                        .requestMatchers("/api/security-test/admin")
+                        .hasRole("ADMIN")
 
-                        // Logged-in user only
-                        .requestMatchers(
-                                "/api/auth/me"
-                        ).authenticated()
+                        .requestMatchers("/api/security-test/teacher")
+                        .hasAnyRole("ADMIN", "TEACHER")
 
-                        // ADMIN only
-                        .requestMatchers(
-                                "/api/security-test/admin"
-                        ).hasRole("ADMIN")
+                        .requestMatchers("/api/security-test/student")
+                        .hasAnyRole("ADMIN", "STUDENT")
 
-                        // ADMIN + TEACHER
-                        .requestMatchers(
-                                "/api/security-test/teacher"
-                        ).hasAnyRole("ADMIN", "TEACHER")
-
-                        // ADMIN + STUDENT
-                        .requestMatchers(
-                                "/api/security-test/student"
-                        ).hasAnyRole("ADMIN", "STUDENT")
-
-                        // Any authenticated user
-                        .requestMatchers(
-                                "/api/security-test/all"
-                        ).authenticated()
+                        .requestMatchers("/api/security-test/all")
+                        .authenticated()
 
                         // Student APIs
+                        .requestMatchers(HttpMethod.POST, "/api/students")
+                        .hasAnyRole("ADMIN", "TEACHER")
 
-//                        // Only ADMIN can create students
-//                        .requestMatchers(
-//                                HttpMethod.POST,
-//                                "/api/students"
-//                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/students/me")
+                        .hasRole("STUDENT")
 
-                        // ADMIN and TEACHER can create students
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/students"
-                        ).hasAnyRole("ADMIN", "TEACHER")
+                        .requestMatchers(HttpMethod.GET, "/api/enrollments/me")
+                        .hasRole("STUDENT")
 
-                        // Students can access their own profile endpoint.
-                        .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/students/me"
-                        ).hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.GET, "/api/students/**")
+                        .hasAnyRole("ADMIN", "TEACHER")
 
-                        // Students can access only their own enrollment history endpoint
-                        .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/enrollments/me"
-                        ).hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.PUT, "/api/students/**")
+                        .hasRole("ADMIN")
 
-                        // ADMIN and TEACHER can view students
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/students/**"
-                        ).hasAnyRole("ADMIN", "TEACHER")
-
-                        // Only ADMIN can update students
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/students/**"
-                        ).hasRole("ADMIN")
-
-                        // Only ADMIN can delete students
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/students/**"
-                        ).hasRole("ADMIN")
-
+                        .requestMatchers(HttpMethod.DELETE, "/api/students/**")
+                        .hasRole("ADMIN")
 
                         // Teacher APIs
-                        // Only ADMIN can create teachers
-                         .requestMatchers(
-                            HttpMethod.POST,
-                            "/api/teachers"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/teachers")
+                        .hasRole("ADMIN")
 
-                        // ADMIN and TEACHER can view teachers
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/teachers/**"
-                        ).hasAnyRole("ADMIN", "TEACHER")
+                        .requestMatchers(HttpMethod.GET, "/api/teachers/**")
+                        .hasAnyRole("ADMIN", "TEACHER")
 
-                        // Only ADMIN can update teachers
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/teachers/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/teachers/**")
+                        .hasRole("ADMIN")
 
-                        // Only ADMIN can update teacher status
-                        .requestMatchers(
-                                HttpMethod.PATCH,
-                                "/api/teachers/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/teachers/**")
+                        .hasRole("ADMIN")
 
-                        // Only ADMIN can delete teachers
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/teachers/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/teachers/**")
+                        .hasRole("ADMIN")
 
                         // Class APIs
-                        // Only ADMIN can create classes
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/classes"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/classes")
+                        .hasRole("ADMIN")
 
-                        // ADMIN and TEACHER can view classes
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/classes/**"
-                        ).hasAnyRole("ADMIN", "TEACHER")
+                        .requestMatchers(HttpMethod.GET, "/api/classes/**")
+                        .hasAnyRole("ADMIN", "TEACHER")
 
-                        // Only ADMIN can update classes
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/classes/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/classes/**")
+                        .hasRole("ADMIN")
 
-                        // Only ADMIN can update class status
-                        .requestMatchers(
-                                HttpMethod.PATCH,
-                                "/api/classes/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/classes/**")
+                        .hasRole("ADMIN")
 
-                        // Only ADMIN can delete classes
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/classes/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/classes/**")
+                        .hasRole("ADMIN")
 
                         // Section APIs
-                        // Only ADMIN can create sections
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/sections"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/sections")
+                        .hasRole("ADMIN")
 
-                        // ADMIN and TEACHER can view sections
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/sections/**"
-                        ).hasAnyRole("ADMIN", "TEACHER")
+                        .requestMatchers(HttpMethod.GET, "/api/sections/**")
+                        .hasAnyRole("ADMIN", "TEACHER")
 
-                        // Only ADMIN can update sections
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/sections/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/sections/**")
+                        .hasRole("ADMIN")
 
-                        // Only ADMIN can update section status
-                        .requestMatchers(
-                                HttpMethod.PATCH,
-                                "/api/sections/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/sections/**")
+                        .hasRole("ADMIN")
 
-                        // Only ADMIN can delete sections
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/sections/**"
-                        ).hasRole("ADMIN")
-
+                        .requestMatchers(HttpMethod.DELETE, "/api/sections/**")
+                        .hasRole("ADMIN")
 
                         // Subject APIs
-                        // Only ADMIN can create subjects
+                        .requestMatchers(HttpMethod.POST, "/api/subjects")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.GET, "/api/subjects/**")
+                        .authenticated()
+
+                        .requestMatchers(HttpMethod.PUT, "/api/subjects/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.PATCH, "/api/subjects/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.DELETE, "/api/subjects/**")
+                        .hasRole("ADMIN")
+
+                        // Result publication
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/subjects"
+                                "/api/results/enrollment/*/examination/*/publish"
                         ).hasRole("ADMIN")
 
-                        // ADMIN and TEACHER can view subjects
+                        .requestMatchers(HttpMethod.GET, "/api/results/**")
+                        .hasAnyRole("ADMIN", "TEACHER", "STUDENT")
+
+                        // Student marks
+                        .requestMatchers(HttpMethod.POST, "/api/student-marks")
+                        .hasAnyRole("ADMIN", "TEACHER")
+
+                        .requestMatchers(HttpMethod.PUT, "/api/student-marks/**")
+                        .hasAnyRole("ADMIN", "TEACHER")
+
+                        .requestMatchers(HttpMethod.DELETE, "/api/student-marks/**")
+                        .hasRole("ADMIN")
+
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/subjects/**"
-                        ).authenticated()
-
-                        // Only ADMIN can update subjects
-                        .requestMatchers(
-                                HttpMethod.PUT,
-                                "/api/subjects/**"
-                        ).hasRole("ADMIN")
-
-                        // Only ADMIN can update subject status
-                        .requestMatchers(
-                                HttpMethod.PATCH,
-                                "/api/subjects/**"
-                        ).hasRole("ADMIN")
-
-                        // Only ADMIN can delete subjects
-                        .requestMatchers(
-                                HttpMethod.DELETE,
-                                "/api/subjects/**"
-                        ).hasRole("ADMIN")
-
-                        // Result Publication APIs
-                        // Only ADMIN can publish final results
-                        .requestMatchers(
-                                        HttpMethod.POST,
-                                        "/api/results/enrollment/*/examination/*/publish"
-                        ).hasRole("ADMIN")
-
-                        // Only ADMIN TEACHER AND STUDENT can view result data
-                        .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/results/**"
+                                "/api/student-marks/student/**"
                         ).hasAnyRole("ADMIN", "TEACHER", "STUDENT")
 
-                        // Student Marks APIs
-                        // Only ADMIN and TEACHER can create marks
-                        .requestMatchers(
-                                        HttpMethod.POST,
-                                        "/api/student-marks"
-                        ).hasAnyRole("ADMIN", "TEACHER")
-
-                        // Only ADMIN and TEACHER can update marks
-                        .requestMatchers(
-                                        HttpMethod.PUT,
-                                        "/api/student-marks/**"
-                        ).hasAnyRole("ADMIN", "TEACHER")
-
-                        // Only ADMIN can delete marks
-                        .requestMatchers(
-                                        HttpMethod.DELETE,
-                                        "/api/student-marks/**"
-                        ).hasRole("ADMIN")
-
-                        // Students can request their own marks.
-                        // Add ownership validation before enabling this for students.
-                        .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/student-marks/student/**"
-                        ).hasAnyRole("ADMIN", "TEACHER", "STUDENT")
-
-                        // Other marks queries are restricted to staff.
-                        .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/student-marks/**"
-                        ).hasAnyRole("ADMIN", "TEACHER")
+                        .requestMatchers(HttpMethod.GET, "/api/student-marks/**")
+                        .hasAnyRole("ADMIN", "TEACHER")
 
                         // Everything else requires authentication
-                        .anyRequest()
-                        .authenticated()
-                )
-
-
-                // Run JWT filter before Spring's
-                // username/password filter
-                .addFilterBefore(
-                        jwtAuthenticationFilter,
-                        UsernamePasswordAuthenticationFilter.class
+                        .anyRequest().authenticated()
                 );
 
         return http.build();
+    }
+
+    /**
+     * SPA CSRF handler.
+     * Uses XOR protection for request attributes while allowing
+     * the raw token from the XSRF-TOKEN cookie to be submitted
+     * in the X-XSRF-TOKEN request header.
+     */
+    private static final class SpaCsrfTokenRequestHandler
+            implements CsrfTokenRequestHandler {
+
+        private final CsrfTokenRequestAttributeHandler plainHandler =
+                new CsrfTokenRequestAttributeHandler();
+
+        private final XorCsrfTokenRequestAttributeHandler xorHandler =
+                new XorCsrfTokenRequestAttributeHandler();
+
+        @Override
+        public void handle(
+                jakarta.servlet.http.HttpServletRequest request,
+                jakarta.servlet.http.HttpServletResponse response,
+                Supplier<CsrfToken> csrfToken) {
+
+            xorHandler.handle(request, response, csrfToken);
+
+            // Force generation of the token for the SPA cookie.
+            csrfToken.get();
+        }
+
+        @Override
+        public String resolveCsrfTokenValue(
+                jakarta.servlet.http.HttpServletRequest request,
+                CsrfToken csrfToken) {
+
+            if (request.getHeader(csrfToken.getHeaderName()) != null) {
+                return plainHandler.resolveCsrfTokenValue(request, csrfToken);
+            }
+
+            return xorHandler.resolveCsrfTokenValue(request, csrfToken);
+        }
     }
 }

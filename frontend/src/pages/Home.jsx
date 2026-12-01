@@ -21,8 +21,22 @@ useEffect(() => {
 
             const data = await getPublishedAnnouncements();
 
+            console.log("Published announcements response:", data);
+            console.log("Is response an array:", Array.isArray(data));
+
             if (isMounted) {
-                setAnnouncements(data || []);
+                // setAnnouncements(data || []);
+                const announcementList = Array.isArray(data)
+                    ? data
+                    : Array.isArray(data?.content)
+                        ? data.content
+                        : Array.isArray(data?.data)
+                            ? data.data
+                            : Array.isArray(data?.announcements)
+                                ? data.announcements
+                                : [];
+
+                setAnnouncements(announcementList);
             }
         } catch (error) {
             console.error("Failed to load announcements:", error);

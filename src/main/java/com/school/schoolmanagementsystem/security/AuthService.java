@@ -1,189 +1,85 @@
+
 package com.school.schoolmanagementsystem.security;
 
 import com.school.schoolmanagementsystem.security.dto.AuthResponseDTO;
 import com.school.schoolmanagementsystem.security.dto.RegisterRequestDTO;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
 import com.school.schoolmanagementsystem.security.dto.LoginRequestDTO;
-import com.school.schoolmanagementsystem.security.dto.UserProfileResponseDTO;
 import com.school.schoolmanagementsystem.security.dto.CreateUserRequestDTO;
 import com.school.schoolmanagementsystem.security.dto.ChangePasswordRequestDTO;
+
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.util.Locale;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.server.ResponseStatusException;
+import jakarta.servlet.http.HttpServletRequest;
+
+
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
-
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
 
-    private final JwtService jwtService;
+    private final LoginRateLimiter loginRateLimiter;
+    private final HttpServletRequest httpServletRequest;
 
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService) {
+            AuthenticationManager authenticationManager,
+            LoginRateLimiter loginRateLimiter,
+            HttpServletRequest httpServletRequest) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
+        this.authenticationManager = authenticationManager;
+        this.loginRateLimiter = loginRateLimiter;
+        this.httpServletRequest = httpServletRequest;
     }
 
-    public AuthResponseDTO createUser(
-            CreateUserRequestDTO request) {
+    // ADMIN creates TEACHER or STUDENT accounts
+    @Transactional
+    public AuthResponseDTO createUser(CreateUserRequestDTO request) {
 
-        // Validate email
-        if (request.getEmail() == null
-                || request.getEmail().isBlank()) {
+        validateEmail(request.getEmail());
+        validatePassword(request.getPassword());
 
-            throw new IllegalArgumentException(
-                    "Email is required"
-            );
-        }
-
-        // Validate password
-        if (request.getPassword() == null
-                || request.getPassword().isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "Password is required"
-            );
-        }
-
-        // Validate role
         if (request.getRole() == null) {
-
-            throw new IllegalArgumentException(
-                    "Role is required"
-            );
+            throw new IllegalArgumentException("Role is required");
         }
 
-        // Admin cannot create another Admin
         if (request.getRole() == Role.ADMIN) {
-
             throw new IllegalArgumentException(
                     "Admin account cannot be created here"
             );
         }
 
-        // Check duplicate email
-        if (userRepository.existsByEmail(
-                request.getEmail())) {
-
+        if (userRepository.existsByEmail(request.getEmail())) {
             throw new IllegalArgumentException(
                     "Email is already registered"
             );
         }
 
-        // Create user
         User user = new User();
 
-        user.setEmail(
-                request.getEmail()
-        );
-
-        // Store BCrypt password
-        user.setPassword(
-                passwordEncoder.encode(
-                        request.getPassword()
-                )
-        );
-
-        // Admin chooses TEACHER or STUDENT
-        user.setRole(
-                request.getRole()
-        );
-
+        user.setEmail(request.getEmail().trim());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole(request.getRole());
         user.setEnabled(true);
 
-        // Save user
-        User saved =
-                userRepository.save(user);
-
-        // Return response
-        return new AuthResponseDTO(
-                saved.getId(),
-                saved.getEmail(),
-                saved.getRole(),
-                null
-        );
-    }
-
-
-    public AuthResponseDTO register(
-            RegisterRequestDTO request) {
-
-        // Validate email
-        if (request.getEmail() == null
-                || request.getEmail().isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "Email is required"
-            );
-        }
-
-
-        // Validate password
-        if (request.getPassword() == null
-                || request.getPassword().isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "Password is required"
-            );
-        }
-
-
-//        // Validate role
-//        if (request.getRole() == null) {
-//
-//            throw new IllegalArgumentException(
-//                    "Role is required"
-//            );
-//        }
-//
-//        // Admin can create only Teacher or Student
-//        if (request.getRole() == Role.ADMIN) {
-//
-//            throw new IllegalArgumentException(
-//                    "Admin account cannot be created here"
-//            );
-//        }
-
-
-        // Check duplicate email
-        if (userRepository.existsByEmail(
-                request.getEmail())) {
-
-            throw new IllegalArgumentException(
-                    "Email is already registered"
-            );
-        }
-
-
-        // Create user
-        User user = new User();
-
-        user.setEmail(
-                request.getEmail()
-        );
-
-        // IMPORTANT:
-        // Store BCrypt hash, NOT plain password
-        user.setPassword(
-                passwordEncoder.encode(
-                        request.getPassword()
-                )
-        );
-
-        user.setRole(Role.STUDENT
-        );
-
-        user.setEnabled(true);
-
-
-        User saved =
-                userRepository.save(user);
-
+        User saved = userRepository.save(user);
 
         return new AuthResponseDTO(
                 saved.getId(),
@@ -193,86 +89,87 @@ public class AuthService {
         );
     }
 
-    public AuthResponseDTO login(
-            LoginRequestDTO request) {
+    // Public registration: STUDENT only
+    @Transactional
+    public AuthResponseDTO register(RegisterRequestDTO request) {
 
-        // Validate email
-        if (request.getEmail() == null
-                || request.getEmail().isBlank()) {
+        validateEmail(request.getEmail());
+        validatePassword(request.getPassword());
 
+        if (userRepository.existsByEmail(request.getEmail().trim())) {
             throw new IllegalArgumentException(
-                    "Email is required"
+                    "Email is already registered"
             );
         }
 
-        // Validate password
-        if (request.getPassword() == null
-                || request.getPassword().isBlank()) {
+        User user = new User();
 
-            throw new IllegalArgumentException(
-                    "Password is required"
-            );
-        }
+        user.setEmail(request.getEmail().trim());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole(Role.STUDENT);
+        user.setEnabled(true);
 
-        // Find user
-        User user =
-                userRepository
-                        .findByEmail(request.getEmail())
-                        .orElseThrow(() ->
-                                new IllegalArgumentException(
-                                        "Invalid email or password"
-                                )
-                        );
-
-        // Check account status
-        if (!user.isEnabled()) {
-
-            throw new IllegalArgumentException(
-                    "User account is disabled"
-            );
-        }
-
-        // Verify password
-        if (!passwordEncoder.matches(
-                request.getPassword(),
-                user.getPassword())) {
-
-            throw new IllegalArgumentException(
-                    "Invalid email or password"
-            );
-        }
-
-//        // Verify password
-//        boolean passwordMatches = passwordEncoder.matches(
-//                request.getPassword(),
-//                user.getPassword()
-//        );
-//
-//        System.out.println("LOGIN DEBUG");
-//        System.out.println("Email: " + user.getEmail());
-//        System.out.println("Role: " + user.getRole());
-//        System.out.println("Enabled: " + user.isEnabled());
-//        System.out.println("Password matches: " + passwordMatches);
-//
-//        if (!passwordMatches) {
-//            throw new IllegalArgumentException(
-//                    "Invalid email or password"
-//            );
-//        }
-
-        // Generate JWT
-        String token =
-                jwtService.generateToken(user);
+        User saved = userRepository.save(user);
 
         return new AuthResponseDTO(
-                user.getId(),
-                user.getEmail(),
-                user.getRole(),
-                token
+                saved.getId(),
+                saved.getEmail(),
+                saved.getRole(),
+                null
         );
     }
 
-    // CHANGE OWN PASSWORD - ALL AUTHENTICATED ROLES
+    // Authentication delegated to Spring Security
+    public Authentication authenticate(LoginRequestDTO request) {
+
+        String email = request.getEmail()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
+        String key = email;
+
+        if (loginRateLimiter.isBlocked(key)) {
+
+            throw new RateLimitExceededException(
+                    loginRateLimiter.getRemainingSeconds(key)
+            );
+        }
+
+        try {
+
+            UsernamePasswordAuthenticationToken authenticationToken =
+                    new UsernamePasswordAuthenticationToken(
+                            email,
+                            request.getPassword()
+                    );
+
+            Authentication authentication =
+                    authenticationManager.authenticate(authenticationToken);
+
+            loginRateLimiter.recordSuccess(key);
+
+            return authentication;
+
+        } catch (AuthenticationException ex) {
+
+            loginRateLimiter.recordFailure(key);
+
+            if (loginRateLimiter.isBlocked(key)) {
+
+                throw new RateLimitExceededException(
+                        loginRateLimiter.getRemainingSeconds(key)
+                );
+            }
+
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Invalid email or password."
+            );
+        }
+    }
+
+    // Change own password
+    @Transactional
     public void changePassword(
             String email,
             ChangePasswordRequestDTO request) {
@@ -281,7 +178,24 @@ public class AuthService {
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Authenticated user account not found"
-                        ));
+                        )
+                );
+
+        if (request.getCurrentPassword() == null
+                || request.getCurrentPassword().isBlank()) {
+
+            throw new IllegalArgumentException(
+                    "Current password is required"
+            );
+        }
+
+        if (request.getNewPassword() == null
+                || request.getNewPassword().isBlank()) {
+
+            throw new IllegalArgumentException(
+                    "New password is required"
+            );
+        }
 
         if (!passwordEncoder.matches(
                 request.getCurrentPassword(),
@@ -308,4 +222,21 @@ public class AuthService {
         userRepository.save(user);
     }
 
+    private void validateEmail(String email) {
+
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Email is required"
+            );
+        }
+    }
+
+    private void validatePassword(String password) {
+
+        if (password == null || password.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Password is required"
+            );
+        }
+    }
 }

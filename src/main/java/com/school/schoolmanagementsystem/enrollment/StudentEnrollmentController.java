@@ -6,10 +6,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.school.schoolmanagementsystem.security.User;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 
@@ -45,12 +43,10 @@ public class StudentEnrollmentController {
     public ResponseEntity<List<EnrollmentResponseDTO>> getMyEnrollments(
             Authentication authentication) {
 
-        User user = (User) authentication.getPrincipal();
+        String email = authentication.getName();
 
         return ResponseEntity.ok(
-                enrollmentService.getStudentEnrollmentsByEmail(
-                        user.getEmail()
-                )
+                enrollmentService.getStudentEnrollmentsByEmail(email)
         );
     }
 

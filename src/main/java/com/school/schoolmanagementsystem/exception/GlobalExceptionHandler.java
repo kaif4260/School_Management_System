@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import com.school.schoolmanagementsystem.security.RateLimitExceededException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -63,6 +64,21 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
+                .body(response);
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleRateLimit(
+            RateLimitExceededException exception) {
+
+        Map<String, Object> response = new HashMap<>();
+
+        response.put("status", 429);
+        response.put("message", exception.getReason());
+
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .headers(exception.getHeaders())
                 .body(response);
     }
 }
