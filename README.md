@@ -115,7 +115,7 @@ Containerization
 
 Web Server
 * Nginx
-* 
+
 Version Control
 * Git, GitHub
 
